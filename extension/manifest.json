@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Clean UI for Roblox Creator Hub",
+  "version": "1.0.0",
+  "description": "Replaces the Roblox Creator Hub sidebar with one organized menu of every page, quick experience actions, and Ctrl/Cmd+K search.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://create.roblox.com/*"],
+      "exclude_matches": [
+        "https://create.roblox.com/docs*",
+        "https://create.roblox.com/store*",
+        "https://create.roblox.com/talent*"
+      ],
+      "js": ["src/page-bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://create.roblox.com/*"],
+      "exclude_matches": [
+        "https://create.roblox.com/docs*",
+        "https://create.roblox.com/store*",
+        "https://create.roblox.com/talent*"
+      ],
+      "js": ["src/nav-data.js", "src/content.js"],
+      "css": ["src/styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
