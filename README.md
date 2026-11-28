@@ -19,7 +19,7 @@ After editing any file, click the reload icon on the extension's card in `chrome
 
 - **Working as**: appears automatically when you belong to any Roblox groups so you can switch between your personal account and your groups.
 - **Experience**: pick from your own and **Shared with me** experiences, with a `⋯` quick-actions menu (**Copy Universe ID**, **Copy Start Place ID**, **Copy game URL**, **View on Roblox**, and **Edit in Studio**). Every page for the selected experience is organized below:
-  Overview · Store page & access · Places & team · Servers & data · Player engagement · Monetization · Analytics · Performance & errors · Service usage · Safety & moderation
+  Setup & publishing · Monetization · Players & engagement · Moderation & live servers · Analytics · Performance & errors · Team & permissions · Data & cloud services
 - **Account** (or the selected group's name): Creations · Money · Group (groups only) · Ads Manager · Licensing & IP · Developer tools · Settings
 - **Learn & community**: docs, API references, DevForum, Changelog, Roadmap, Creator Store, and Roblox.com.
 
