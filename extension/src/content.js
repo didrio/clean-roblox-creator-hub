@@ -36,7 +36,7 @@
 
   // ---------------------------------------------------------------- state
   const state = {
-    prefs: { context: "user", lastExperience: {}, collapsed: {}, native: false, desktopCollapsed: false, recent: [] },
+    prefs: { context: "user", lastExperience: {}, collapsed: {}, native: false, desktopCollapsed: false, recent: [], pinned: [] },
     authState: "loading", // "loading" | "authed" | "signed_out"
     me: null,
     groups: [],
@@ -315,6 +315,26 @@
   const chevron = () => icon("M6 3.5 10.5 8 6 12.5", "rcn-chevron");
   const extIcon = () => icon("M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5", "rcn-ext");
   const searchIcon = () => icon("M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM13.5 13.5 10.3 10.3", "rcn-search-ico");
+  function pinIcon(filled = false) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", filled ? "rcn-pin-ico rcn-pin-filled" : "rcn-pin-ico");
+    const body = document.createElementNS(SVG_NS, "path");
+    body.setAttribute("d", "M9.5 2.2 13.8 6.5 12.6 7.7 11.6 7.2 9.2 9.6 9.6 11.2 8.4 12.4 3.6 7.6 4.8 6.4 6.4 6.8 8.8 4.4 8.3 3.4Z");
+    body.setAttribute("fill", filled ? "currentColor" : "none");
+    body.setAttribute("stroke", "currentColor");
+    body.setAttribute("stroke-width", "1.35");
+    body.setAttribute("stroke-linejoin", "round");
+    const needle = document.createElementNS(SVG_NS, "path");
+    needle.setAttribute("d", "M6 10 2.5 13.5");
+    needle.setAttribute("fill", "none");
+    needle.setAttribute("stroke", "currentColor");
+    needle.setAttribute("stroke-width", "1.6");
+    needle.setAttribute("stroke-linecap", "round");
+    svg.append(body, needle);
+    return svg;
+  }
   const dotsIcon = () => {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 16 16");
@@ -373,30 +393,94 @@
     return best;
   }
 
+  function pinKey(scope, path) {
+    return `${scope}:${path}`;
+  }
+
+  function isPinned(scope, path) {
+    return (state.prefs.pinned || []).includes(pinKey(scope, path));
+  }
+
+  function togglePin(key, label) {
+    const pinned = [...(state.prefs.pinned || [])];
+    const idx = pinned.indexOf(key);
+    if (idx >= 0) {
+      pinned.splice(idx, 1);
+      if (label) showToast(`Unpinned ${label}`);
+    } else {
+      pinned.push(key);
+      if (label) showToast(`Pinned ${label}`);
+    }
+    state.prefs.pinned = pinned;
+    bumpData();
+    savePrefs();
+    render();
+  }
+
+  function resolvePinnedEntries(expId) {
+    const out = [];
+    for (const key of state.prefs.pinned || []) {
+      const sep = key.indexOf(":");
+      if (sep < 0) continue;
+      const scope = key.slice(0, sep);
+      const path = key.slice(sep + 1);
+      if (scope === "experience" && !expId) continue;
+      const sections = RCN_NAV[scope];
+      if (!Array.isArray(sections)) continue;
+      for (const section of sections) {
+        if (section.groupOnly && !currentGroupId()) continue;
+        const item = section.items.find((it) => it.path === path);
+        if (item) {
+          out.push({ scope, section, item, href: hrefFor(item, scope, expId, section) });
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  function renderLinkRow(item, scope, section, expId, activeHref, inPinnedList = false) {
+    const href = hrefFor(item, scope, expId, section);
+    const external = !!item.external;
+    const pinned = isPinned(scope, item.path);
+    const key = pinKey(scope, item.path);
+    return h(
+      "li",
+      { class: pinned ? "rcn-item rcn-item-pinned" : "rcn-item" },
+      h(
+        "a",
+        {
+          class: inPinnedList ? "rcn-link rcn-link-pinned" : "rcn-link",
+          href,
+          target: external ? "_blank" : null,
+          rel: external ? "noopener noreferrer" : null,
+          "aria-current": href === activeHref ? "page" : null,
+          "data-rcn-label": item.label,
+          title: inPinnedList && scope === "experience" ? `${item.label} (${experienceName(expId)})` : null,
+        },
+        h("span", { class: "rcn-link-label", text: item.label }),
+        external ? extIcon() : null,
+        external ? h("span", { class: "rcn-sr-only", text: "(opens in new tab)" }) : null,
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          class: pinned ? "rcn-pin-btn is-pinned" : "rcn-pin-btn",
+          "aria-label": pinned ? `Unpin ${item.label}` : `Pin ${item.label} to top`,
+          "aria-pressed": String(pinned),
+          title: pinned ? "Unpin" : "Pin to top",
+          "data-rcn-pin": key,
+          "data-rcn-pin-label": item.label,
+        },
+        pinIcon(pinned),
+      ),
+    );
+  }
+
   function renderSection(section, scope, expId, activeHref) {
     const listId = "rcn-list-" + section.id;
-    const items = section.items.map((item) => {
-      const href = hrefFor(item, scope, expId, section);
-      const external = !!item.external;
-      return h(
-        "li",
-        {},
-        h(
-          "a",
-          {
-            class: "rcn-link",
-            href,
-            target: external ? "_blank" : null,
-            rel: external ? "noopener noreferrer" : null,
-            "aria-current": href === activeHref ? "page" : null,
-            "data-rcn-label": item.label,
-          },
-          h("span", { class: "rcn-link-label", text: item.label }),
-          external ? extIcon() : null,
-          external ? h("span", { class: "rcn-sr-only", text: "(opens in new tab)" }) : null,
-        ),
-      );
-    });
+    const items = section.items.map((item) => renderLinkRow(item, scope, section, expId, activeHref, false));
     const open = sectionOpen(section);
     const btn = h(
       "button",
@@ -615,10 +699,28 @@
         )
       : h("p", { class: "rcn-hint", text: emptyExpHint });
 
+    const pinnedEntries = resolvePinnedEntries(expId);
+    const pinnedBlock = pinnedEntries.length
+      ? [
+          h(
+            "div",
+            { class: "rcn-scope rcn-scope-first" },
+            h("span", { class: "rcn-scope-label", text: "Pinned" }),
+            h("span", { class: "rcn-section-count", "aria-hidden": "true", text: String(pinnedEntries.length) }),
+          ),
+          h(
+            "ul",
+            { class: "rcn-list rcn-pinned-list", "aria-label": "Pinned pages" },
+            pinnedEntries.map((p) => renderLinkRow(p.item, p.scope, p.section, expId, activeHref, true)),
+          ),
+        ]
+      : null;
+
     const body = h(
       "div",
       { class: "rcn-body" },
-      scopeHeader("Experience", RCN_NAV.experience, true),
+      pinnedBlock,
+      scopeHeader("Experience", RCN_NAV.experience, !pinnedEntries.length),
       expPickerRow,
       expId ? RCN_NAV.experience.map((s) => renderSection(s, "experience", expId, activeHref)) : null,
       scopeHeader(accountLabel, accountSections),
@@ -681,6 +783,13 @@
   function onSidebarClick(e) {
     if (expMenuOpen && !e.target.closest(".rcn-exp-menu, .rcn-exp-more")) {
       closeExpMenu();
+    }
+    const pinBtn = e.target.closest("[data-rcn-pin]");
+    if (pinBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      togglePin(pinBtn.dataset.rcnPin, pinBtn.dataset.rcnPinLabel);
+      return;
     }
     const sectionBtn = e.target.closest("[data-rcn-section]");
     if (sectionBtn) {
@@ -834,6 +943,7 @@
   function getPaletteIndex() {
     const selected = selectedExperienceId();
     const cur = currentExperienceId();
+    const pinnedSet = new Set(state.prefs.pinned || []);
     const key = `${ctxKey()}|${selected}|${cur}|${dataVersion}`;
     if (key === palIndexCacheKey) return palIndexCache;
 
@@ -845,12 +955,13 @@
       for (const s of RCN_NAV.experience) {
         for (const it of s.items) {
           const isOverview = it.path === "/overview";
+          const pinBoost = exp.id === selected && pinnedSet.has(pinKey("experience", it.path)) ? 10 : 0;
           out.push({
             label: isOverview ? `${exp.name} — Overview` : it.label,
             crumb: `${exp.name} › ${s.title}`,
             href: hrefFor(it, "experience", exp.id, s),
             hay: `${it.label} ${s.title} ${exp.name} ${it.keywords || ""} ${isOverview ? "experience game" : ""}`.toLowerCase(),
-            boost: (exp.id === selected ? 15 : 0) + (isOverview ? 5 : 0),
+            boost: (exp.id === selected ? 15 : 0) + (isOverview ? 5 : 0) + pinBoost,
           });
         }
       }
@@ -858,24 +969,26 @@
     const accountSections = RCN_NAV.account.filter((s) => !s.groupOnly || currentGroupId());
     for (const s of accountSections) {
       for (const it of s.items) {
+        const pinBoost = pinnedSet.has(pinKey("account", it.path)) ? 10 : 0;
         out.push({
           label: it.label,
           crumb: s.title,
           href: hrefFor(it, "account", null, s),
           hay: `${it.label} ${s.title} ${it.keywords || ""}`.toLowerCase(),
-          boost: 5,
+          boost: 5 + pinBoost,
           external: !!it.external,
         });
       }
     }
     for (const s of RCN_NAV.learn) {
       for (const it of s.items) {
+        const pinBoost = pinnedSet.has(pinKey("learn", it.path)) ? 10 : 0;
         out.push({
           label: it.label,
           crumb: s.title,
           href: hrefFor(it, "learn", null, s),
           hay: `${it.label} ${s.title} ${it.keywords || ""}`.toLowerCase(),
-          boost: 2,
+          boost: 2 + pinBoost,
           external: !!it.external,
         });
       }
@@ -890,8 +1003,20 @@
     const query = q.trim().toLowerCase();
     const idx = getPaletteIndex();
     if (!query) {
-      const recent = (state.prefs.recent || []).map((r) => ({ ...r, group: "Recent" }));
-      return recent.length ? recent : idx.slice(0, 12);
+      const expId = selectedExperienceId();
+      const pinned = resolvePinnedEntries(expId).map((p) => ({
+        href: p.href,
+        label: p.item.label,
+        crumb: p.scope === "experience" ? `${experienceName(expId)} › ${p.section.title}` : p.section.title,
+        external: !!p.item.external,
+        group: "Pinned",
+      }));
+      const pinnedHrefs = new Set(pinned.map((p) => p.href));
+      const recent = (state.prefs.recent || [])
+        .filter((r) => !pinnedHrefs.has(r.href))
+        .map((r) => ({ ...r, group: "Recent" }));
+      const combined = [...pinned, ...recent];
+      return combined.length ? combined : idx.slice(0, 12);
     }
     const tokens = query.split(/\s+/);
     const scored = [];

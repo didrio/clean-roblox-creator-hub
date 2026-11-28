@@ -17,6 +17,7 @@ After editing any file, click the reload icon on the extension's card in `chrome
 
 **Sidebar** (replaces Roblox's two-column menu)
 
+- **Pinned pages**: hover any link and click the pin icon to pin your most-used pages to the top of the sidebar (and to the top of <kbd>⌘K</kbd>). Pinned experience pages automatically follow whichever experience you currently have selected.
 - **Working as**: appears automatically when you belong to any Roblox groups so you can switch between your personal account and your groups.
 - **Experience**: pick from your own and **Shared with me** experiences, with a `⋯` quick-actions menu (**Copy Universe ID**, **Copy Start Place ID**, **Copy game URL**, **View on Roblox**, and **Edit in Studio**). Every page for the selected experience is organized below:
   Setup & publishing · Monetization · Players & engagement · Moderation & live servers · Analytics · Performance & errors · Team & permissions · Data & cloud services
