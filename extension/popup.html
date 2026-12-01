@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clean UI for Roblox Creator Hub</title>
+    <link rel="stylesheet" href="src/popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <img class="logo" src="icons/icon48.png" width="32" height="32" alt="" />
+        <div class="title-wrap">
+          <h1>Clean UI</h1>
+          <p class="subtitle">for Roblox Creator Hub</p>
+        </div>
+        <span class="version" id="version">v1.1.0</span>
+      </header>
+
+      <section class="card toggle-card">
+        <div class="toggle-text">
+          <label class="toggle-title" for="enabled-toggle">Clean UI sidebar</label>
+          <p class="toggle-sub" id="toggle-status">Active on create.roblox.com</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enabled-toggle" role="switch" checked />
+          <span class="slider" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>AI Assistant Guide</h2>
+          <span class="badge">Optional</span>
+        </div>
+        <p class="card-desc">
+          Teaches coding AIs to guide you using Clean UI paths &amp; <kbd id="kbd-shortcut">⌘K</kbd> instead of Roblox's default menus.
+        </p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="download-btn">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 12.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Download .md</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="copy-btn">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h7v8h-7zM3.5 10.5h-1v-8h7v1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Copy</span>
+          </button>
+        </div>
+        <p class="hint">
+          Drop into <code>.claude/rules/</code>, <code>.agents/rules/</code>, <code>.cursor/rules/</code>, or paste into AI rules.
+        </p>
+        <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+      </section>
+
+      <footer class="footer">
+        <a href="https://create.roblox.com/dashboard/creations" target="_blank" rel="noopener noreferrer">Open Creator Hub</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="https://github.com/didrio/clean-roblox-creator-hub" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="https://github.com/didrio/clean-roblox-creator-hub/issues" target="_blank" rel="noopener noreferrer">Report issue</a>
+      </footer>
+    </main>
+
+    <script src="src/ai-guide.js"></script>
+    <script src="src/popup.js"></script>
+  </body>
+</html>

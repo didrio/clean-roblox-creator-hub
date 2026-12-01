@@ -39,8 +39,22 @@ Switching experiences while on an experience page jumps to the same page on the 
 
 - **Desktop collapse**: Roblox's header menu button collapses and expands the Clean UI sidebar smoothly.
 - **Narrow windows (`<900px`)**: the sidebar becomes a slide-over drawer with a dimmed backdrop, opened from the header's menu button.
+**Escape hatch & toolbar popup**
+
 - **Escape hatch**: **Show Roblox's menu** at the bottom restores the original sidebar; **Use Clean UI** brings the Clean UI sidebar back.
+- **Toolbar popup**: click the extension icon in Chrome's toolbar to toggle Clean UI on/off live across open tabs, or copy/download the optional AI navigation guide.
 - **Non-dashboard pages**: standalone pages without a sidebar (such as `/rewards`) stay untouched while keeping <kbd>⌘K</kbd> search available.
+
+## Using with AI coding assistants
+
+If you use an AI coding assistant (Claude Code, Cursor, Antigravity, Windsurf, ChatGPT, etc.) on your Roblox project, it will normally direct you using Roblox's default nested sidebar names (like *Configurations → Data Stores Manager* or *Publish settings → Manage audience*).
+
+You can give your AI [`roblox-creator-hub-clean-ui.md`](roblox-creator-hub-clean-ui.md) so it always gives you Clean UI paths, `⌘K` search terms, and `⋯` quick actions instead:
+
+- **Drop into your AI tool's rules folder** (auto-loaded with no edits to `AGENTS.md` / `CLAUDE.md`): `.claude/rules/`, `.agents/rules/`, `.cursor/rules/`, or `.windsurf/rules/`
+- **Or click the extension icon in Chrome's toolbar** to copy or download `roblox-creator-hub-clean-ui.md` anytime.
+
+After editing [`extension/src/nav-data.js`](extension/src/nav-data.js), run `node scripts/build-ai-guide.mjs` to keep both `roblox-creator-hub-clean-ui.md` and the bundled popup guide in sync.
 
 ## Accessibility
 

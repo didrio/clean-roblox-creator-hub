@@ -1362,6 +1362,22 @@
       syncMount();
     });
 
+    // Live-sync changes made from the toolbar popup (or another Creator Hub tab).
+    if (globalThis.chrome?.storage?.onChanged) {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== "local" || !changes.prefs?.newValue) return;
+        const next = changes.prefs.newValue;
+        const prevNative = !!state.prefs.native;
+        state.prefs = { ...state.prefs, ...next };
+        if (!!state.prefs.native !== prevNative) {
+          closeExpMenu();
+          document.documentElement.classList.toggle("rcn-native", !!state.prefs.native);
+        }
+        bumpData();
+        render();
+      });
+    }
+
     window.postMessage({ source: "rcn", type: "hello" }, location.origin);
     if (!cached) {
       await refreshData();
