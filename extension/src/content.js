@@ -313,6 +313,7 @@
     return svg;
   }
   const chevron = () => icon("M6 3.5 10.5 8 6 12.5", "rcn-chevron");
+  const selectCaret = () => icon("M4.5 6.2 8 9.8 11.5 6.2", "rcn-select-caret");
   const extIcon = () => icon("M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5", "rcn-ext");
   const searchIcon = () => icon("M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM13.5 13.5 10.3 10.3", "rcn-search-ico");
   function pinIcon(filled = false) {
@@ -674,7 +675,7 @@
           "div",
           { class: "rcn-exp-picker" },
           h("label", { for: "rcn-exp", class: "rcn-sr-only", text: "Experience" }),
-          expSelect,
+          h("div", { class: "rcn-select-wrap" }, expSelect, selectCaret()),
           expId
             ? h(
                 "button",
@@ -747,7 +748,7 @@
             "div",
             { class: "rcn-field" },
             h("label", { for: "rcn-ctx", text: "Working as" }),
-            ctxSelect,
+            h("div", { class: "rcn-select-wrap" }, ctxSelect, selectCaret()),
           )
         : null,
       h(

@@ -152,24 +152,47 @@ html:not(.rcn-active) #rcn-restore {
   text-transform: uppercase;
   color: var(--rcn-text-muted);
 }
+.rcn-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
 .rcn-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
   width: 100%;
   min-width: 0;
   height: 34px;
-  padding: 0 8px 0 10px;
+  padding: 0 28px 0 10px;
   border-radius: 8px;
   border: 1px solid var(--rcn-border);
   background: var(--rcn-bg-raised);
   color: var(--rcn-text);
   font: inherit;
   font-size: 13.5px;
+  line-height: 32px;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
 }
+.rcn-select::picker-icon {
+  display: none !important;
+}
 .rcn-select:hover {
   background: var(--rcn-bg-hover);
+}
+.rcn-select-caret {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--rcn-text-muted);
+  pointer-events: none;
 }
 .rcn-search-btn {
   display: flex;
@@ -274,7 +297,7 @@ html:not(.rcn-active) #rcn-restore {
   gap: 6px;
   padding: 0 4px 8px;
 }
-.rcn-exp-picker .rcn-select {
+.rcn-exp-picker .rcn-select-wrap {
   flex: 1;
 }
 .rcn-exp-more {
