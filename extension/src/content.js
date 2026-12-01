@@ -314,6 +314,8 @@
   }
   const chevron = () => icon("M6 3.5 10.5 8 6 12.5", "rcn-chevron");
   const selectCaret = () => icon("M4.5 6.2 8 9.8 11.5 6.2", "rcn-select-caret");
+  const checkIcon = () => icon("M3.5 8.5 6.5 11.5 12.5 4.5", "rcn-check-ico");
+  const expIcon = () => icon("M8 2.2 13.2 5.1v5.8L8 13.8 2.8 10.9V5.1L8 2.2ZM8 8l5.2-2.9M8 8v5.8M8 8 2.8 5.1", "rcn-exp-ico");
   const extIcon = () => icon("M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5", "rcn-ext");
   const searchIcon = () => icon("M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM13.5 13.5 10.3 10.3", "rcn-search-ico");
   function pinIcon(filled = false) {
@@ -368,7 +370,7 @@
 
   // ---------------------------------------------------------------- sidebar
   let root, backdrop, toggleBtn, restoreBtn;
-  let expMenuOpen = false;
+  let openPopover = null; // null | "exp-picker" | "ctx-picker" | "exp-actions"
   let toastTimer = null;
   let lastAutoExpandedHref = null;
   let lastScrolledTo = null;
@@ -603,10 +605,107 @@
   }
 
   function closeExpMenu() {
-    if (!expMenuOpen) return;
-    expMenuOpen = false;
-    root?.querySelector(".rcn-exp-menu")?.remove();
-    root?.querySelector(".rcn-exp-more")?.setAttribute("aria-expanded", "false");
+    if (!openPopover) return;
+    openPopover = null;
+    root?.querySelectorAll(".rcn-exp-menu, .rcn-picker-menu").forEach((el) => el.remove());
+    root?.querySelectorAll(".rcn-exp-more, .rcn-picker-btn").forEach((el) => el.setAttribute("aria-expanded", "false"));
+  }
+
+  function buildCustomPicker({ id, ariaLabel, groups, selectedValue, selectedLabel, popoverKey, leadingIcon, onSelect }) {
+    const isOpen = openPopover === popoverKey;
+    const menuId = id + "-menu";
+    const btn = h(
+      "button",
+      {
+        type: "button",
+        id,
+        class: "rcn-picker-btn",
+        "aria-label": ariaLabel,
+        "aria-haspopup": "listbox",
+        "aria-expanded": String(isOpen),
+        "aria-controls": menuId,
+        title: selectedLabel,
+        onclick: (e) => {
+          e.stopPropagation();
+          openPopover = isOpen ? null : popoverKey;
+          render();
+          if (openPopover === popoverKey) {
+            const activeOpt = root?.querySelector(`#${menuId} [aria-selected="true"]`) || root?.querySelector(`#${menuId} [role="option"]`);
+            activeOpt?.focus();
+          }
+        },
+        onkeydown: (e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!isOpen) {
+              openPopover = popoverKey;
+              render();
+              const activeOpt = root?.querySelector(`#${menuId} [aria-selected="true"]`) || root?.querySelector(`#${menuId} [role="option"]`);
+              activeOpt?.focus();
+            }
+          }
+        },
+      },
+      leadingIcon ? leadingIcon() : null,
+      h("span", { class: "rcn-picker-label", text: selectedLabel }),
+      selectCaret(),
+    );
+
+    let menu = null;
+    if (isOpen) {
+      const nodes = [];
+      for (const grp of groups) {
+        if (grp.label) {
+          nodes.push(h("div", { class: "rcn-picker-group", role: "presentation", text: grp.label }));
+        }
+        for (const opt of grp.options) {
+          const selected = String(opt.value) === String(selectedValue);
+          nodes.push(
+            h(
+              "button",
+              {
+                type: "button",
+                role: "option",
+                class: "rcn-picker-opt",
+                "aria-selected": String(selected),
+                title: opt.label,
+                onclick: (e) => {
+                  e.stopPropagation();
+                  openPopover = null;
+                  onSelect(opt.value);
+                },
+                onkeydown: (e) => {
+                  const opts = [...(e.currentTarget.closest(".rcn-picker-menu")?.querySelectorAll('[role="option"]') || [])];
+                  const idx = opts.indexOf(e.currentTarget);
+                  if (e.key === "ArrowDown" && opts.length) {
+                    e.preventDefault();
+                    opts[(idx + 1) % opts.length].focus();
+                  } else if (e.key === "ArrowUp" && opts.length) {
+                    e.preventDefault();
+                    opts[(idx - 1 + opts.length) % opts.length].focus();
+                  } else if (e.key === "Home" && opts.length) {
+                    e.preventDefault();
+                    opts[0].focus();
+                  } else if (e.key === "End" && opts.length) {
+                    e.preventDefault();
+                    opts[opts.length - 1].focus();
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    closeExpMenu();
+                    root?.querySelector(`#${id}`)?.focus();
+                  }
+                },
+              },
+              h("span", { class: "rcn-picker-opt-label", text: opt.label }),
+              selected ? checkIcon() : null,
+            ),
+          );
+        }
+      }
+      menu = h("div", { id: menuId, class: "rcn-picker-menu", role: "listbox", "aria-label": ariaLabel }, nodes);
+    }
+
+    return h("div", { class: "rcn-picker-wrap" }, btn, menu);
   }
 
   function render() {
@@ -632,12 +731,20 @@
     }
 
     // Context switcher (Personal / Groups)
-    const ctxOptions = [
-      h("option", { value: "user" }, state.me ? `${state.me.displayName || state.me.name} (you)` : "Personal"),
-      ...state.groups.map((g) => h("option", { value: "group:" + g.id }, g.name)),
+    const ctxOpts = [
+      { value: "user", label: state.me ? `${state.me.displayName || state.me.name} (you)` : "Personal" },
+      ...state.groups.map((g) => ({ value: "group:" + g.id, label: g.name })),
     ];
-    const ctxSelect = h("select", { id: "rcn-ctx", class: "rcn-select", onchange: onContextChange }, ctxOptions);
-    ctxSelect.value = ctxKey();
+    const currentCtxLabel = ctxOpts.find((o) => o.value === ctxKey())?.label || ctxOpts[0].label;
+    const ctxPicker = buildCustomPicker({
+      id: "rcn-ctx",
+      ariaLabel: "Working as",
+      groups: [{ options: ctxOpts }],
+      selectedValue: ctxKey(),
+      selectedLabel: currentCtxLabel,
+      popoverKey: "ctx-picker",
+      onSelect: (val) => onContextChange(val),
+    });
 
     // Experience picker (groups "Shared with me" separately when present)
     const exps = [...contextExperiences()];
@@ -646,16 +753,25 @@
     }
     const owned = exps.filter((e) => !e.shared);
     const shared = exps.filter((e) => e.shared);
-    let expSelect = null;
+    let expPicker = null;
     if (exps.length) {
-      const children = shared.length
+      const expGroups = shared.length
         ? [
-            owned.length ? h("optgroup", { label: "Your experiences" }, owned.map((e) => h("option", { value: e.id }, e.name))) : null,
-            h("optgroup", { label: "Shared with me" }, shared.map((e) => h("option", { value: e.id }, e.name))),
+            ...(owned.length ? [{ label: "Your experiences", options: owned.map((e) => ({ value: e.id, label: e.name })) }] : []),
+            { label: "Shared with me", options: shared.map((e) => ({ value: e.id, label: e.name })) },
           ]
-        : exps.map((e) => h("option", { value: e.id }, e.name));
-      expSelect = h("select", { id: "rcn-exp", class: "rcn-select", onchange: onExperienceChange }, children);
-      if (expId) expSelect.value = expId;
+        : [{ options: exps.map((e) => ({ value: e.id, label: e.name })) }];
+      const currentExpLabel = exps.find((e) => e.id === expId)?.name || exps[0].name;
+      expPicker = buildCustomPicker({
+        id: "rcn-exp",
+        ariaLabel: "Experience",
+        groups: expGroups,
+        selectedValue: expId,
+        selectedLabel: currentExpLabel,
+        popoverKey: "exp-picker",
+        leadingIcon: expIcon,
+        onSelect: (val) => onExperienceChange(val),
+      });
     }
 
     const accountLabel = currentGroupId()
@@ -670,12 +786,11 @@
           ? "Loading experiences…"
           : "No experiences yet in this account.";
 
-    const expPickerRow = expSelect
+    const expPickerRow = expPicker
       ? h(
           "div",
           { class: "rcn-exp-picker" },
-          h("label", { for: "rcn-exp", class: "rcn-sr-only", text: "Experience" }),
-          h("div", { class: "rcn-select-wrap" }, expSelect, selectCaret()),
+          expPicker,
           expId
             ? h(
                 "button",
@@ -684,21 +799,21 @@
                   class: "rcn-exp-more",
                   "aria-label": "Experience actions",
                   "aria-haspopup": "menu",
-                  "aria-expanded": String(expMenuOpen),
+                  "aria-expanded": String(openPopover === "exp-actions"),
                   title: "Copy IDs, view on Roblox, or edit in Studio",
                   onclick: (e) => {
                     e.stopPropagation();
-                    expMenuOpen = !expMenuOpen;
-                    if (expMenuOpen) ensureExperienceDetails(expId);
+                    openPopover = openPopover === "exp-actions" ? null : "exp-actions";
+                    if (openPopover === "exp-actions") ensureExperienceDetails(expId);
                     render();
                   },
                 },
                 dotsIcon(),
               )
             : null,
-          expMenuOpen && expId ? buildExperienceMenu(expId) : null,
+          openPopover === "exp-actions" && expId ? buildExperienceMenu(expId) : null,
         )
-      : h("p", { class: "rcn-hint", text: emptyExpHint });
+      : null;
 
     const pinnedEntries = resolvePinnedEntries(expId);
     const pinnedBlock = pinnedEntries.length
@@ -722,8 +837,9 @@
       { class: "rcn-body" },
       pinnedBlock,
       scopeHeader("Experience", RCN_NAV.experience, !pinnedEntries.length),
-      expPickerRow,
-      expId ? RCN_NAV.experience.map((s) => renderSection(s, "experience", expId, activeHref)) : null,
+      expId
+        ? RCN_NAV.experience.map((s) => renderSection(s, "experience", expId, activeHref))
+        : h("p", { class: "rcn-hint", text: emptyExpHint }),
       scopeHeader(accountLabel, accountSections),
       accountSections.map((s) => renderSection(s, "account", expId, activeHref)),
       scopeHeader("Learn & community", RCN_NAV.learn),
@@ -747,10 +863,11 @@
         ? h(
             "div",
             { class: "rcn-field" },
-            h("label", { for: "rcn-ctx", text: "Working as" }),
-            h("div", { class: "rcn-select-wrap" }, ctxSelect, selectCaret()),
+            h("span", { class: "rcn-field-label", text: "Working as" }),
+            ctxPicker,
           )
         : null,
+      expPickerRow,
       h(
         "button",
         {
@@ -782,7 +899,7 @@
   }
 
   function onSidebarClick(e) {
-    if (expMenuOpen && !e.target.closest(".rcn-exp-menu, .rcn-exp-more")) {
+    if (openPopover && !e.target.closest(".rcn-exp-menu, .rcn-exp-more, .rcn-picker-wrap")) {
       closeExpMenu();
     }
     const pinBtn = e.target.closest("[data-rcn-pin]");
@@ -811,8 +928,12 @@
     }
   }
 
-  async function onContextChange(e) {
-    state.prefs.context = e.target.value;
+  async function onContextChange(nextCtx) {
+    if (nextCtx === state.prefs.context) {
+      render();
+      return;
+    }
+    state.prefs.context = nextCtx;
     savePrefs();
     closeExpMenu();
     if (!state.experiences[ctxKey()]) {
@@ -825,13 +946,12 @@
     go(gid ? `/dashboard/creations?groupId=${encodeURIComponent(gid)}` : "/dashboard/creations");
   }
 
-  function onExperienceChange(e) {
-    const newId = e.target.value;
+  function onExperienceChange(newId) {
     state.prefs.lastExperience[ctxKey()] = newId;
     savePrefs();
     closeExpMenu();
     const cur = currentExperienceId();
-    if (cur) {
+    if (cur && cur !== newId) {
       const rest = location.pathname.slice((EXP_BASE + cur).length);
       const item = RCN_NAV.experience
         .flatMap((s) => s.items)
@@ -1204,7 +1324,7 @@
   document.addEventListener(
     "click",
     (e) => {
-      if (expMenuOpen && !e.target.closest?.(".rcn-exp-menu, .rcn-exp-more")) {
+      if (openPopover && !e.target.closest?.(".rcn-exp-menu, .rcn-exp-more, .rcn-picker-wrap")) {
         closeExpMenu();
       }
       if (!root || state.prefs.native || !document.documentElement.classList.contains("rcn-active")) return;
@@ -1243,7 +1363,7 @@
         if (palette && !palette.hidden) closePalette(true);
         else openPalette();
       } else if (e.key === "Escape") {
-        if (expMenuOpen) {
+        if (openPopover) {
           closeExpMenu();
         } else if (document.documentElement.classList.contains("rcn-open")) {
           setOpen(false);

@@ -145,54 +145,134 @@ html:not(.rcn-active) #rcn-restore {
   display: grid;
   gap: 4px;
 }
-.rcn-field label {
+.rcn-field-label {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--rcn-text-muted);
 }
-.rcn-select-wrap {
+
+/* Custom dropdown pickers (Experience & Working as) */
+.rcn-picker-wrap {
   position: relative;
-  display: flex;
-  align-items: center;
   width: 100%;
   min-width: 0;
 }
-.rcn-select {
-  appearance: none !important;
-  -webkit-appearance: none !important;
+.rcn-picker-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   width: 100%;
   min-width: 0;
   height: 34px;
-  padding: 0 28px 0 10px;
+  padding: 0 9px 0 10px;
   border-radius: 8px;
   border: 1px solid var(--rcn-border);
   background: var(--rcn-bg-raised);
   color: var(--rcn-text);
   font: inherit;
   font-size: 13.5px;
-  line-height: 32px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
 }
-.rcn-select::picker-icon {
-  display: none !important;
-}
-.rcn-select:hover {
+.rcn-picker-btn:hover,
+.rcn-picker-btn[aria-expanded="true"] {
   background: var(--rcn-bg-hover);
 }
-.rcn-select-caret {
-  position: absolute;
-  right: 9px;
-  top: 50%;
-  transform: translateY(-50%);
+.rcn-picker-btn[aria-expanded="true"] {
+  border-color: var(--rcn-accent);
+}
+.rcn-picker-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcn-exp-ico {
+  flex: none;
   width: 14px;
   height: 14px;
   color: var(--rcn-text-muted);
-  pointer-events: none;
+}
+.rcn-select-caret {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--rcn-text-muted);
+  transition: transform 0.14s ease;
+}
+.rcn-picker-btn[aria-expanded="true"] .rcn-select-caret {
+  transform: rotate(180deg);
+}
+.rcn-picker-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--rcn-border);
+  background: var(--rcn-bg);
+  box-shadow: var(--rcn-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rcn-picker-group {
+  padding: 6px 8px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--rcn-text-muted);
+}
+.rcn-picker-group:first-child {
+  padding-top: 3px;
+}
+.rcn-picker-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--rcn-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.rcn-picker-opt:hover {
+  background: var(--rcn-bg-hover);
+}
+.rcn-picker-opt[aria-selected="true"] {
+  background: var(--rcn-bg-active);
+  color: var(--rcn-accent-text);
+  font-weight: 600;
+}
+.rcn-picker-opt-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcn-check-ico {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--rcn-accent);
 }
 .rcn-search-btn {
   display: flex;
@@ -289,16 +369,19 @@ html:not(.rcn-active) #rcn-restore {
   background: var(--rcn-bg-hover);
 }
 
-/* Experience picker + quick-actions menu */
+/* Experience picker + quick-actions menu (pinned in sticky header) */
 .rcn-exp-picker {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 4px 8px;
 }
-.rcn-exp-picker .rcn-select-wrap {
+.rcn-exp-picker .rcn-picker-wrap {
   flex: 1;
+}
+.rcn-exp-picker .rcn-picker-menu {
+  /* Span full header width (including over the ⋯ button) so long names fit cleanly */
+  right: -40px;
 }
 .rcn-exp-more {
   flex: none;
@@ -324,9 +407,9 @@ html:not(.rcn-active) #rcn-restore {
 }
 .rcn-exp-menu {
   position: absolute;
-  top: calc(100% - 2px);
-  right: 4px;
-  z-index: 20;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 30;
   min-width: 196px;
   padding: 5px;
   border-radius: 10px;
@@ -765,6 +848,7 @@ html.rcn-native [data-rcn-slot] {
   #rcn-backdrop,
   #rcn-toast,
   .rcn-chevron,
+  .rcn-select-caret,
   html.rcn-active [data-rcn-slot] {
     transition: none !important;
   }
