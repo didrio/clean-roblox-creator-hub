@@ -36,7 +36,7 @@
 
   // ---------------------------------------------------------------- state
   const state = {
-    prefs: { context: "user", lastExperience: {}, collapsed: {}, native: false, desktopCollapsed: false, recent: [], pinned: [] },
+    prefs: { context: "user", lastExperience: {}, collapsed: {}, native: false, desktopCollapsed: false, recent: [], pinned: [], expSort: "created" },
     authState: "loading", // "loading" | "authed" | "signed_out"
     me: null,
     groups: [],
@@ -181,8 +181,37 @@
       id: String(u.id),
       name: u.name,
       rootPlaceId: u.rootPlaceId ? String(u.rootPlaceId) : null,
+      created: u.created ?? u.createdTime ?? null,
+      updated: u.updated ?? u.updatedTime ?? null,
       shared: creatorType === "Team",
     }));
+  }
+
+  function sortExperiences(list) {
+    const mode = state.prefs.expSort || "created";
+    const indexed = list.map((e, i) => ({ e, i }));
+    const ts = (s) => {
+      const n = s ? Date.parse(s) : NaN;
+      return Number.isFinite(n) ? n : null;
+    };
+    indexed.sort((a, b) => {
+      if (mode === "name") {
+        return a.e.name.localeCompare(b.e.name, undefined, { sensitivity: "base", numeric: true });
+      }
+      if (mode === "created") {
+        const ta = ts(a.e.created);
+        const tb = ts(b.e.created);
+        if (ta !== null && tb !== null && ta !== tb) return tb - ta;
+        // Roblox Universe IDs increase monotonically with creation time.
+        return Number(b.e.id) - Number(a.e.id);
+      }
+      // "updated": prefer updated timestamp, else keep LastUpdated API order.
+      const ua = ts(a.e.updated);
+      const ub = ts(b.e.updated);
+      if (ua !== null && ub !== null && ua !== ub) return ub - ua;
+      return a.i - b.i;
+    });
+    return indexed.map((x) => x.e);
   }
 
   async function loadExperiences(key) {
@@ -611,7 +640,7 @@
     root?.querySelectorAll(".rcn-exp-more, .rcn-picker-btn").forEach((el) => el.setAttribute("aria-expanded", "false"));
   }
 
-  function buildCustomPicker({ id, ariaLabel, groups, selectedValue, selectedLabel, popoverKey, leadingIcon, onSelect }) {
+  function buildCustomPicker({ id, ariaLabel, groups, selectedValue, selectedLabel, popoverKey, leadingIcon, headerNode, onSelect }) {
     const isOpen = openPopover === popoverKey;
     const menuId = id + "-menu";
     const btn = h(
@@ -654,6 +683,7 @@
     let menu = null;
     if (isOpen) {
       const nodes = [];
+      if (headerNode) nodes.push(headerNode);
       for (const grp of groups) {
         if (grp.label) {
           nodes.push(h("div", { class: "rcn-picker-group", role: "presentation", text: grp.label }));
@@ -751,8 +781,8 @@
     if (expId && !exps.some((e) => e.id === expId)) {
       exps.unshift({ id: expId, name: experienceName(expId), shared: false });
     }
-    const owned = exps.filter((e) => !e.shared);
-    const shared = exps.filter((e) => e.shared);
+    const owned = sortExperiences(exps.filter((e) => !e.shared));
+    const shared = sortExperiences(exps.filter((e) => e.shared));
     let expPicker = null;
     if (exps.length) {
       const expGroups = shared.length
@@ -760,8 +790,39 @@
             ...(owned.length ? [{ label: "Your experiences", options: owned.map((e) => ({ value: e.id, label: e.name })) }] : []),
             { label: "Shared with me", options: shared.map((e) => ({ value: e.id, label: e.name })) },
           ]
-        : [{ options: exps.map((e) => ({ value: e.id, label: e.name })) }];
+        : [{ options: owned.map((e) => ({ value: e.id, label: e.name })) }];
       const currentExpLabel = exps.find((e) => e.id === expId)?.name || exps[0].name;
+      const sortMode = state.prefs.expSort || "created";
+      const sortBar =
+        exps.length > 1
+          ? h(
+              "div",
+              { class: "rcn-picker-sort", role: "group", "aria-label": "Sort experiences" },
+              h("span", { class: "rcn-picker-sort-label", text: "Sort" }),
+              h(
+                "div",
+                { class: "rcn-picker-sort-btns" },
+                [
+                  ["created", "Created"],
+                  ["updated", "Updated"],
+                  ["name", "A–Z"],
+                ].map(([mode, label]) =>
+                  h("button", {
+                    type: "button",
+                    class: sortMode === mode ? "rcn-sort-btn is-active" : "rcn-sort-btn",
+                    "aria-pressed": String(sortMode === mode),
+                    text: label,
+                    onclick: (e) => {
+                      e.stopPropagation();
+                      state.prefs.expSort = mode;
+                      savePrefs();
+                      render();
+                    },
+                  }),
+                ),
+              ),
+            )
+          : null;
       expPicker = buildCustomPicker({
         id: "rcn-exp",
         ariaLabel: "Experience",
@@ -770,6 +831,7 @@
         selectedLabel: currentExpLabel,
         popoverKey: "exp-picker",
         leadingIcon: expIcon,
+        headerNode: sortBar,
         onSelect: (val) => onExperienceChange(val),
       });
     }
